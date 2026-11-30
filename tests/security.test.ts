@@ -48,6 +48,53 @@ describe("AC-CI-1", () => {
   });
 });
 
+describe("AC-DOC-1", () => {
+  const readme = readFileSync(resolve(ROOT, "README.md"), "utf8");
+
+  it("README covers required sections and mcp.json examples", () => {
+    expect(readme).toMatch(/^#\s+ring-mcp-server/m);
+    expect(readme).toMatch(/##\s+Requirements/i);
+    expect(readme).toMatch(/##\s+Install \/ build \/ test/i);
+    expect(readme).toMatch(/##\s+Mock mode/i);
+    expect(readme).toMatch(/##\s+Auth/i);
+    expect(readme).toMatch(/##\s+Privacy/i);
+    expect(readme).toMatch(/##\s+Licence/i);
+
+    expect(readme.toLowerCase()).toContain("read-only");
+    expect(readme).toMatch(/Node\.js\s+\*?\*?22/i);
+    expect(readme).toContain("RING_MOCK_MODE");
+    expect(readme).toContain("RING_ACCESS_TOKEN");
+    expect(readme).toContain("RING_REFRESH_TOKEN");
+    expect(readme).toContain("RING_CLIENT_ID");
+    expect(readme).toContain("RING_CLIENT_SECRET");
+    expect(readme.toLowerCase()).toMatch(
+      /refresh-token rotation|refresh token rotation|each refresh invalidates/i,
+    );
+    expect(readme).toContain(".ring-token.json");
+    expect(readme.toLowerCase()).toContain("facial recognition");
+    expect(readme.toLowerCase()).toContain("consent");
+    expect(readme).toContain("https://developer.amazon.com/docs/ring/api-documentation.html");
+
+    // Live + mock mcp.json stdio shapes (SPEC.md AC-DOC-1).
+    expect(readme).toContain('"mcpServers"');
+    expect(readme).toContain('"command": "node"');
+    expect(readme).toContain('"args": ["dist/index.js"]');
+    expect(readme).toMatch(/"RING_MOCK_MODE"\s*:\s*"1"/);
+    expect(readme).toMatch(/"RING_ACCESS_TOKEN"\s*:\s*"<token>"/);
+  });
+
+  it("package is MIT 0.1.0 and LICENSE is present", () => {
+    const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as {
+      version: string;
+      license: string;
+    };
+    expect(pkg.version).toBe("0.1.0");
+    expect(pkg.license).toBe("MIT");
+    const license = readFileSync(resolve(ROOT, "LICENSE"), "utf8");
+    expect(license).toMatch(/MIT License/);
+  });
+});
+
 describe("AC-SEC-2 (annotations)", () => {
   it("READ_ONLY_ANNOTATIONS include readOnlyHint and related hints", async () => {
     const { READ_ONLY_ANNOTATIONS } = await import("../src/tools/annotations.js");
