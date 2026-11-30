@@ -2,33 +2,51 @@ import type { DeviceKind } from "./types.js";
 
 /**
  * Derive a device kind from Partner API capabilities.
- * Unsupported capabilities are null (not absent). Accept fixture keys and live API keys.
+ * Live responses keep unsupported capabilities as keys whose value is null, false,
+ * or `{ supported: false }` — key presence alone is not support. Fixture keys stay valid
+ * when their value is a non-null object.
  */
 export function deriveKind(capabilities: Record<string, unknown> | undefined | null): DeviceKind {
   if (!capabilities) {
     return "other";
   }
-  if ("video" in capabilities || "video_streaming" in capabilities || "snapshot" in capabilities) {
+  if (hasSupportedCapability(capabilities, ["video", "video_streaming", "snapshot"])) {
     return "camera";
   }
-  if ("contact_detection" in capabilities || "contact_sensor" in capabilities) {
+  if (hasSupportedCapability(capabilities, ["contact_detection", "contact_sensor"])) {
     return "contact_sensor";
   }
   if (
-    "flood_detection" in capabilities ||
-    "freeze_detection" in capabilities ||
-    "flood_freeze_sensor" in capabilities
+    hasSupportedCapability(capabilities, [
+      "flood_detection",
+      "freeze_detection",
+      "flood_freeze_sensor",
+    ])
   ) {
     return "flood_freeze_sensor";
   }
-  if (
-    "sensor" in capabilities ||
-    "battery_status" in capabilities ||
-    "tamper_detection" in capabilities
-  ) {
+  if (hasSupportedCapability(capabilities, ["sensor", "battery_status", "tamper_detection"])) {
     return "sensor";
   }
   return "other";
+}
+
+/** A capability counts only when the value says the device actually supports it. */
+function isSupportedCapability(value: unknown): boolean {
+  if (value === null || value === undefined || value === false) {
+    return false;
+  }
+  if (typeof value === "object" && "supported" in value && value.supported === false) {
+    return false;
+  }
+  return true;
+}
+
+function hasSupportedCapability(
+  capabilities: Record<string, unknown>,
+  keys: readonly string[],
+): boolean {
+  return keys.some((key) => key in capabilities && isSupportedCapability(capabilities[key]));
 }
 
 export function isE2eEncrypted(

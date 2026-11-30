@@ -18,10 +18,21 @@ import type {
   SnapshotResult,
 } from "./types.js";
 
+type JsonApiResourceIdentifier = {
+  type: string;
+  id: string;
+};
+
 type JsonApiResource = {
   type: string;
   id: string;
   attributes?: Record<string, unknown>;
+  relationships?: Record<
+    string,
+    {
+      data?: JsonApiResourceIdentifier | JsonApiResourceIdentifier[] | null;
+    }
+  >;
 };
 
 type JsonApiDoc = {
@@ -86,9 +97,22 @@ export class HttpRingClient implements RingClient {
     );
     const devices = asResourceArray(doc.data);
     return devices.map((device) => {
-      const capabilities = findIncluded(doc.included, "capabilities", device.id)?.attributes;
-      const configurations = findIncluded(doc.included, "configurations", device.id)?.attributes;
-      const status = findIncluded(doc.included, "status", device.id)?.attributes;
+      // Live compound documents link included resources by relationships.*.data
+      // ({ type, id }), which is not type "status" plus the device id. Fixtures
+      // still use that older shape, so fall back when the linkage is missing.
+      const capabilities = resolveIncluded(
+        device,
+        doc.included,
+        "capabilities",
+        "capabilities",
+      )?.attributes;
+      const configurations = resolveIncluded(
+        device,
+        doc.included,
+        "configurations",
+        "configurations",
+      )?.attributes;
+      const status = resolveIncluded(device, doc.included, "status", "status")?.attributes;
       return {
         id: device.id,
         name: String(device.attributes?.name ?? device.id),
@@ -354,6 +378,23 @@ function findIncluded(
   id: string,
 ): JsonApiResource | undefined {
   return included?.find((item) => item.type === type && item.id === id);
+}
+
+function resolveIncluded(
+  device: JsonApiResource,
+  included: JsonApiResource[] | undefined,
+  relName: string,
+  fallbackType: string,
+): JsonApiResource | undefined {
+  const data = device.relationships?.[relName]?.data;
+  const refs = Array.isArray(data) ? data : data ? [data] : [];
+  for (const ref of refs) {
+    const match = included?.find((item) => item.type === ref.type && item.id === ref.id);
+    if (match) {
+      return match;
+    }
+  }
+  return findIncluded(included, fallbackType, device.id);
 }
 
 function settledAttributes(
