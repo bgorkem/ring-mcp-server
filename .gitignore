@@ -1,5 +1,7 @@
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
 
 .env
 .env.*
@@ -7,3 +9,9 @@ dist/
 
 # Refresh token written by the rotation flow. Never commit.
 .ring-token.json
+
+# Local editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+

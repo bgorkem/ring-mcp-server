@@ -1,0 +1,132 @@
+{
+  "data": [
+    {
+      "type": "device",
+      "id": "camera-front-door",
+      "attributes": {
+        "name": "Front Door",
+        "online": true
+      },
+      "relationships": {
+        "capabilities": {
+          "data": { "type": "capabilities", "id": "camera-front-door" }
+        },
+        "configurations": {
+          "data": { "type": "configurations", "id": "camera-front-door" }
+        },
+        "status": {
+          "data": { "type": "status", "id": "camera-front-door" }
+        }
+      }
+    },
+    {
+      "type": "device",
+      "id": "camera-encrypted",
+      "attributes": {
+        "name": "Encrypted Hall",
+        "online": true
+      },
+      "relationships": {
+        "capabilities": {
+          "data": { "type": "capabilities", "id": "camera-encrypted" }
+        },
+        "configurations": {
+          "data": { "type": "configurations", "id": "camera-encrypted" }
+        },
+        "status": {
+          "data": { "type": "status", "id": "camera-encrypted" }
+        }
+      }
+    },
+    {
+      "type": "device",
+      "id": "sensor-side-gate",
+      "attributes": {
+        "name": "Side Gate",
+        "online": false
+      },
+      "relationships": {
+        "capabilities": {
+          "data": { "type": "capabilities", "id": "sensor-side-gate" }
+        },
+        "configurations": {
+          "data": { "type": "configurations", "id": "sensor-side-gate" }
+        },
+        "status": {
+          "data": { "type": "status", "id": "sensor-side-gate" }
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "type": "capabilities",
+      "id": "camera-front-door",
+      "attributes": {
+        "video_streaming": {},
+        "motion_detection": {},
+        "snapshot": {}
+      }
+    },
+    {
+      "type": "capabilities",
+      "id": "camera-encrypted",
+      "attributes": {
+        "video_streaming": {},
+        "motion_detection": {},
+        "snapshot": {}
+      }
+    },
+    {
+      "type": "capabilities",
+      "id": "sensor-side-gate",
+      "attributes": {
+        "contact_sensor": {}
+      }
+    },
+    {
+      "type": "configurations",
+      "id": "camera-front-door",
+      "attributes": {
+        "e2e_encryption": { "enabled": false },
+        "motion_zones": []
+      }
+    },
+    {
+      "type": "configurations",
+      "id": "camera-encrypted",
+      "attributes": {
+        "e2e_encryption": { "enabled": true }
+      }
+    },
+    {
+      "type": "configurations",
+      "id": "sensor-side-gate",
+      "attributes": {}
+    },
+    {
+      "type": "status",
+      "id": "camera-front-door",
+      "attributes": {
+        "battery_percentage": 87,
+        "online": true
+      }
+    },
+    {
+      "type": "status",
+      "id": "camera-encrypted",
+      "attributes": {
+        "battery_percentage": 54,
+        "online": true
+      }
+    },
+    {
+      "type": "status",
+      "id": "sensor-side-gate",
+      "attributes": {
+        "contact": "closed",
+        "online": false
+      }
+    }
+  ]
+}
