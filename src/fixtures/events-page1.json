@@ -1,0 +1,34 @@
+{
+  "data": [
+    {
+      "type": "event",
+      "id": "evt-100",
+      "attributes": {
+        "device_id": "camera-front-door",
+        "event_type": "motion.human",
+        "timestamp": "2026-11-30T18:00:00.000Z"
+      }
+    },
+    {
+      "type": "event",
+      "id": "evt-099",
+      "attributes": {
+        "device_id": "camera-front-door",
+        "event_type": "ding",
+        "timestamp": "2026-11-30T17:55:00.000Z"
+      }
+    },
+    {
+      "type": "event",
+      "id": "evt-098",
+      "attributes": {
+        "device_id": "camera-front-door",
+        "event_type": "motion.vehicle",
+        "timestamp": "2026-11-30T17:50:00.000Z"
+      }
+    }
+  ],
+  "links": {
+    "next": "/v1/history/devices/camera-front-door/events?page=2"
+  }
+}
