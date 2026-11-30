@@ -1,3 +1,5 @@
+import { readTokenFile } from "./ring/token-store.js";
+
 export const RING_API_HOST = "api.amazonvision.com";
 export const RING_OAUTH_HOST = "oauth.ring.com";
 export const DEFAULT_API_BASE = `https://${RING_API_HOST}`;
@@ -24,11 +26,15 @@ function isTruthyFlag(value: string | undefined): boolean {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const mockMode = isTruthyFlag(env.RING_MOCK_MODE);
   const accessToken = env.RING_ACCESS_TOKEN?.trim() || undefined;
-  const refreshToken = env.RING_REFRESH_TOKEN?.trim() || undefined;
   const clientId = env.RING_CLIENT_ID?.trim() || undefined;
   const clientSecret = env.RING_CLIENT_SECRET?.trim() || undefined;
   const apiBase = (env.RING_API_BASE?.trim() || DEFAULT_API_BASE).replace(/\/$/, "");
   const tokenFile = env.RING_TOKEN_FILE?.trim() || DEFAULT_TOKEN_FILE;
+
+  // Prefer a rotated refresh token from the untracked file over the env value.
+  const fileRefresh = readTokenFile(tokenFile)?.refresh_token;
+  const envRefresh = env.RING_REFRESH_TOKEN?.trim() || undefined;
+  const refreshToken = fileRefresh ?? envRefresh;
 
   const hasRefreshSet = Boolean(refreshToken && clientId && clientSecret);
   if (!mockMode && !accessToken && !hasRefreshSet) {
