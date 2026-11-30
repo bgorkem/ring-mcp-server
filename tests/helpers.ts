@@ -43,20 +43,26 @@ export async function startMockServer(options?: {
   };
 }
 
+type TextContentPart = { type: string; text?: string };
+
+function textParts(result: unknown): TextContentPart[] {
+  const content = (result as { content?: unknown }).content;
+  const parts = (Array.isArray(content) ? content : []) as TextContentPart[];
+  return parts.filter((part) => part.type === "text" && typeof part.text === "string");
+}
+
 /** Extract concatenated text parts from an MCP tool result. */
 export function toolText(result: unknown): string {
-  const content = (result as { content?: unknown }).content;
-  const parts = (Array.isArray(content) ? content : []) as Array<{
-    type: string;
-    text?: string;
-  }>;
-  return parts
-    .filter((part) => part.type === "text" && typeof part.text === "string")
+  return textParts(result)
     .map((part) => part.text as string)
     .join("\n");
 }
 
-/** Parse the first JSON text payload from an MCP tool result. */
+/** Parse the first text part of an MCP tool result as JSON. */
 export function toolJson<T>(result: unknown): T {
-  return JSON.parse(toolText(result)) as T;
+  const first = textParts(result)[0]?.text;
+  if (!first) {
+    throw new Error("Expected a text content part with JSON");
+  }
+  return JSON.parse(first) as T;
 }

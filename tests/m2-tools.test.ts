@@ -37,10 +37,20 @@ describe("M2 tools against mocks", () => {
 
       expect(payload.devices.length).toBeGreaterThanOrEqual(2);
 
-      const camera = payload.devices.find((device) => device.kind === "camera");
+      const frontDoor = payload.devices.find((device) => device.id === "camera-front-door");
+      const encrypted = payload.devices.find((device) => device.id === "camera-encrypted");
       const nonCamera = payload.devices.find((device) => device.kind !== "camera");
-      expect(camera).toBeDefined();
+
+      expect(frontDoor).toMatchObject({
+        kind: "camera",
+        e2eEncrypted: false,
+      });
+      expect(encrypted).toMatchObject({
+        kind: "camera",
+        e2eEncrypted: true,
+      });
       expect(nonCamera).toBeDefined();
+      expect(nonCamera?.kind).not.toBe("camera");
 
       for (const device of payload.devices) {
         expect(device.id).toBeTruthy();
@@ -49,9 +59,6 @@ describe("M2 tools against mocks", () => {
         expect(typeof device.e2eEncrypted).toBe("boolean");
         expect(typeof device.online).toBe("boolean");
       }
-
-      expect(camera?.e2eEncrypted).toBe(false);
-      expect(payload.devices.some((device) => device.e2eEncrypted === true)).toBe(true);
     });
   });
 
