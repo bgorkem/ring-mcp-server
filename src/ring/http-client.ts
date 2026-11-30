@@ -4,6 +4,7 @@ import {
   type AccessTokenProvider,
   DEFAULT_OAUTH_TOKEN_URL,
   OAuthClient,
+  providerCanRefresh,
   StaticAccessTokenAuth,
 } from "./oauth.js";
 import { readTokenFile } from "./token-store.js";
@@ -66,7 +67,7 @@ export class HttpRingClient implements RingClient {
 
     if (options.auth) {
       this.auth = options.auth;
-      this.canRefresh = options.auth instanceof OAuthClient;
+      this.canRefresh = providerCanRefresh(options.auth);
       return;
     }
 

@@ -199,4 +199,66 @@ describe("M3 OAuth client", () => {
     expect(await client.getAccessToken()).toBe("access-2");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
+
+  it("OAuth errors report status only and never echo response bodies", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ring-m3-oauth-err-"));
+    dirs.push(dir);
+    const tokenFile = join(dir, ".ring-token.json");
+    const secretBody =
+      "error=invalid_client&client_id=leaked-id&client_secret=leaked-secret&refresh_token=leaked-rt";
+
+    const fetchImpl = vi.fn(async () => {
+      return new Response(secretBody, {
+        status: 401,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      });
+    });
+
+    const client = new OAuthClient({
+      credentials: {
+        refreshToken: "refresh-0",
+        clientId: "cid",
+        clientSecret: "csecret",
+      },
+      tokenFile,
+      tokenUrl: "https://oauth.example.test/oauth/token",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await expect(client.getAccessToken()).rejects.toSatisfy((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return (
+        message === "Token refresh failed: HTTP 401" &&
+        !/leaked|client_secret|refresh_token=/.test(message)
+      );
+    });
+  });
+});
+
+describe("M3 token file errors", () => {
+  const dirs: string[] = [];
+
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("returns undefined for ENOENT and malformed JSON", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ring-m3-token-ok-"));
+    dirs.push(dir);
+    expect(readTokenFile(join(dir, "missing.json"))).toBeUndefined();
+
+    const bad = join(dir, "bad.json");
+    writeFileSync(bad, "{not-json", "utf8");
+    expect(readTokenFile(bad)).toBeUndefined();
+  });
+
+  it("rethrows non-ENOENT filesystem errors with a clear message", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ring-m3-token-err-"));
+    dirs.push(dir);
+    // Point at a directory path so readFileSync fails with EISDIR.
+    expect(() => readTokenFile(dir)).toThrow(/Unable to read Ring token file/);
+    expect(() => readTokenFile(dir)).toThrow(/EISDIR/);
+  });
 });

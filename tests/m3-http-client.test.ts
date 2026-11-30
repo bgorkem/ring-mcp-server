@@ -196,6 +196,69 @@ describe("M3 HTTP client auth retry", () => {
     expect(devices[0]?.id).toBe("camera-1");
     expect(listCalls).toBe(2);
   });
+
+  it("401-retries when a duck-typed AccessTokenProvider sets canRefresh", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ring-m3-duck-"));
+    dirs.push(dir);
+    const apiBase = "https://api.example.test";
+
+    let token = "stale-access";
+    let forceRefreshCalls = 0;
+    const auth = {
+      canRefresh: true as const,
+      async getAccessToken(forceRefresh = false): Promise<string> {
+        if (forceRefresh) {
+          forceRefreshCalls += 1;
+          token = "fresh-from-double";
+        }
+        return token;
+      },
+    };
+
+    let listCalls = 0;
+    const fetchImpl = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const headers = new Headers(init?.headers);
+      if (!url.startsWith(`${apiBase}/v1/devices`)) {
+        return new Response("unexpected", { status: 500 });
+      }
+      listCalls += 1;
+      if (listCalls === 1) {
+        expect(headers.get("authorization")).toBe("Bearer stale-access");
+        return new Response("{}", { status: 401 });
+      }
+      expect(headers.get("authorization")).toBe("Bearer fresh-from-double");
+      return jsonResponse({
+        data: [{ type: "device", id: "camera-1", attributes: { name: "Front" } }],
+        included: [
+          { type: "capabilities", id: "camera-1", attributes: { video_streaming: {} } },
+          {
+            type: "configurations",
+            id: "camera-1",
+            attributes: { e2e_encryption: { enabled: false } },
+          },
+          { type: "status", id: "camera-1", attributes: { online: true } },
+        ],
+      });
+    });
+
+    const config = loadConfig({
+      RING_ACCESS_TOKEN: "unused-when-auth-injected",
+      RING_API_BASE: apiBase,
+      RING_TOKEN_FILE: join(dir, ".ring-token.json"),
+    });
+
+    const client = new HttpRingClient({
+      config,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      auth,
+    });
+
+    const devices = await client.listDevices();
+    expect(devices).toHaveLength(1);
+    expect(forceRefreshCalls).toBe(1);
+    expect(listCalls).toBe(2);
+  });
 });
 
 function jsonResponse(body: unknown, status = 200): Response {

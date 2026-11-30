@@ -7,24 +7,13 @@ export type TokenFileContents = {
 
 /**
  * Read a previously rotated refresh token from an untracked local file.
- * Returns undefined when the file is missing or malformed — never throws for ENOENT.
+ * Missing file (ENOENT) and malformed JSON return undefined.
+ * Other filesystem errors (EACCES, EISDIR, …) are rethrown with a clear message.
  */
 export function readTokenFile(path: string): TokenFileContents | undefined {
+  let raw: string;
   try {
-    const raw = readFileSync(path, "utf8");
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") {
-      return undefined;
-    }
-    const refresh = (parsed as { refresh_token?: unknown }).refresh_token;
-    if (typeof refresh !== "string" || refresh.trim() === "") {
-      return undefined;
-    }
-    const updatedAt = (parsed as { updated_at?: unknown }).updated_at;
-    return {
-      refresh_token: refresh.trim(),
-      updated_at: typeof updatedAt === "string" ? updatedAt : new Date(0).toISOString(),
-    };
+    raw = readFileSync(path, "utf8");
   } catch (error: unknown) {
     const code =
       error && typeof error === "object" && "code" in error
@@ -33,8 +22,32 @@ export function readTokenFile(path: string): TokenFileContents | undefined {
     if (code === "ENOENT") {
       return undefined;
     }
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Unable to read Ring token file at ${path}${code ? ` (${code})` : ""}: ${detail}`,
+      { cause: error },
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
     return undefined;
   }
+
+  if (!parsed || typeof parsed !== "object") {
+    return undefined;
+  }
+  const refresh = (parsed as { refresh_token?: unknown }).refresh_token;
+  if (typeof refresh !== "string" || refresh.trim() === "") {
+    return undefined;
+  }
+  const updatedAt = (parsed as { updated_at?: unknown }).updated_at;
+  return {
+    refresh_token: refresh.trim(),
+    updated_at: typeof updatedAt === "string" ? updatedAt : new Date(0).toISOString(),
+  };
 }
 
 /** Persist a rotated refresh token. The path must stay gitignored. */

@@ -39,11 +39,28 @@ export class OAuthError extends Error {
   }
 }
 
+export type AccessTokenProvider = {
+  getAccessToken(forceRefresh?: boolean): Promise<string>;
+  /**
+   * When true, HttpRingClient may force-refresh and retry once on 401.
+   * Prefer this capability flag over `instanceof` so test doubles work too.
+   */
+  readonly canRefresh?: boolean;
+};
+
+/** Duck-type check: any provider that opts into refresh gets the 401 retry path. */
+export function providerCanRefresh(auth: AccessTokenProvider): boolean {
+  return auth.canRefresh === true;
+}
+
 /**
  * Manages Ring OAuth access tokens: proactive refresh before expiry, forced refresh on 401,
  * and persistence of rotated refresh tokens to an untracked file.
  */
-export class OAuthClient {
+export class OAuthClient implements AccessTokenProvider {
+  /** OAuth refresh credentials are available — 401 may force-refresh and retry. */
+  readonly canRefresh = true as const;
+
   private accessToken: string | undefined;
   private refreshToken: string;
   private readonly clientId: string;
@@ -126,11 +143,8 @@ export class OAuthClient {
     });
 
     if (!response.ok) {
-      const detail = await safeErrorDetail(response);
-      throw new OAuthError(
-        `Token refresh failed: HTTP ${response.status}${detail}`,
-        response.status,
-      );
+      // Never echo OAuth response bodies — they can contain client_id/secret/refresh_token.
+      throw new OAuthError(`Token refresh failed: HTTP ${response.status}`, response.status);
     }
 
     const data = (await response.json()) as TokenResponse;
@@ -158,27 +172,13 @@ export class OAuthClient {
 /**
  * Access-token-only auth (Playground). No OAuth exchange; 401 cannot be recovered.
  */
-export class StaticAccessTokenAuth {
+export class StaticAccessTokenAuth implements AccessTokenProvider {
+  /** Static tokens cannot recover from 401. */
+  readonly canRefresh = false as const;
+
   constructor(private readonly accessToken: string) {}
 
   async getAccessToken(_forceRefresh = false): Promise<string> {
     return this.accessToken;
-  }
-}
-
-export type AccessTokenProvider = {
-  getAccessToken(forceRefresh?: boolean): Promise<string>;
-};
-
-async function safeErrorDetail(response: Response): Promise<string> {
-  try {
-    const text = await response.text();
-    if (!text) {
-      return "";
-    }
-    // Never echo bodies that might contain tokens; keep a short, opaque snippet.
-    return ` (${text.slice(0, 80).replace(/[\r\n]+/g, " ")})`;
-  } catch {
-    return "";
   }
 }
