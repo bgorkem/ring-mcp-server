@@ -47,3 +47,12 @@ describe("AC-CI-1", () => {
     expect(workflow).not.toMatch(/secrets\./);
   });
 });
+
+describe("AC-SEC-2 (annotations)", () => {
+  it("READ_ONLY_ANNOTATIONS include readOnlyHint and related hints", async () => {
+    const { READ_ONLY_ANNOTATIONS } = await import("../src/tools/annotations.js");
+    expect(READ_ONLY_ANNOTATIONS.readOnlyHint).toBe(true);
+    expect(READ_ONLY_ANNOTATIONS.destructiveHint).toBe(false);
+    expect(READ_ONLY_ANNOTATIONS.idempotentHint).toBe(true);
+  });
+});

@@ -33,6 +33,12 @@ const devicesDoc = devicesFixture as DevicesDoc;
 const page1 = eventsPage1 as EventsDoc;
 const page2 = eventsPage2 as EventsDoc;
 
+/** Fixture pages keyed by the JSON:API path (including links.next targets). */
+const HISTORY_PAGES: Record<string, EventsDoc> = {
+  "/v1/history/devices/camera-front-door/events": page1,
+  "/v1/history/devices/camera-front-door/events?page=2": page2,
+};
+
 function includedById(type: string, id: string): JsonApiResource | undefined {
   return devicesDoc.included.find((item) => item.type === type && item.id === id);
 }
@@ -75,11 +81,29 @@ function mapEvent(resource: JsonApiResource): RingEvent {
   };
 }
 
+function historyStartPath(deviceId: string): string {
+  return `/v1/history/devices/${deviceId}/events`;
+}
+
 /**
  * Fixture-backed Ring client. Never performs network I/O.
  * Used when RING_MOCK_MODE is enabled.
  */
 export class MockRingClient implements RingClient {
+  /** History page paths fetched during getEventHistory (for AC-HIST-3). */
+  historyPagesFetched: string[] = [];
+
+  /**
+   * Increments only when the mock media download endpoint would be called.
+   * E2EE refusal must leave this at 0 (AC-SNAP-2).
+   */
+  mediaDownloadCalls = 0;
+
+  resetInstrumentation(): void {
+    this.historyPagesFetched = [];
+    this.mediaDownloadCalls = 0;
+  }
+
   async listDevices(): Promise<RingDeviceSummary[]> {
     return devicesDoc.data.map((device) => {
       const capabilities = includedById("capabilities", device.id)?.attributes;
@@ -115,10 +139,17 @@ export class MockRingClient implements RingClient {
 
   async getEventHistory(query: EventHistoryQuery): Promise<RingEvent[]> {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 200);
-    const pages = [page1, page2];
     const collected: RingEvent[] = [];
+    let path: string | null = historyStartPath(query.deviceId);
 
-    for (const page of pages) {
+    while (path && collected.length < limit) {
+      this.historyPagesFetched.push(path);
+      const page: EventsDoc | undefined = HISTORY_PAGES[path];
+
+      if (!page) {
+        break;
+      }
+
       for (const resource of page.data) {
         const event = mapEvent(resource);
         if (event.deviceId !== query.deviceId) {
@@ -131,12 +162,19 @@ export class MockRingClient implements RingClient {
         }
         collected.push(event);
         if (collected.length >= limit) {
-          return collected;
+          break;
         }
       }
+
+      if (collected.length >= limit) {
+        break;
+      }
+      path = page.links?.next ?? null;
     }
 
-    return collected;
+    return collected
+      .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+      .slice(0, limit);
   }
 
   async getSnapshot(query: SnapshotQuery): Promise<SnapshotResult> {
@@ -150,6 +188,7 @@ export class MockRingClient implements RingClient {
         ? (device.configurations as Record<string, unknown>)
         : undefined;
 
+    // Refuse before any media endpoint call (AC-SNAP-2).
     if (isE2eEncrypted(configurations)) {
       return {
         ok: false,
@@ -167,21 +206,27 @@ export class MockRingClient implements RingClient {
       };
     }
 
-    // Dedicated fixture devices for M2 AC-SNAP-3 (tool schema keeps within_minutes in 1..1440).
+    // Dedicated fixture devices for AC-SNAP-3 (tool schema keeps within_minutes in 1..1440).
     if (query.deviceId === "camera-no-media") {
+      this.mediaDownloadCalls += 1;
       return {
         ok: false,
         code: "MEDIA_NOT_FOUND",
-        message: "No recorded still exists in the requested window (MEDIA_NOT_FOUND).",
+        message:
+          "No recorded still exists in the requested window (MEDIA_NOT_FOUND). Try a wider window, or check ring_get_event_history.",
       };
     }
     if (query.deviceId === "camera-pre-consent") {
+      this.mediaDownloadCalls += 1;
       return {
         ok: false,
         code: "TIME_RANGE_NOT_AUTHORIZED",
-        message: "Requested time window starts before the token consent boundary.",
+        message:
+          "Requested time window starts before the token consent boundary (TIME_RANGE_NOT_AUTHORIZED). Use a shorter window ending now.",
       };
     }
+
+    this.mediaDownloadCalls += 1;
 
     const withinMinutes = query.withinMinutes ?? 15;
     const captionParts = [`Latest snapshot for ${device.name}`];
