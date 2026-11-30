@@ -40,6 +40,44 @@
     },
     {
       "type": "device",
+      "id": "camera-no-media",
+      "attributes": {
+        "name": "Playground (no recordings)",
+        "online": true
+      },
+      "relationships": {
+        "capabilities": {
+          "data": { "type": "capabilities", "id": "camera-no-media" }
+        },
+        "configurations": {
+          "data": { "type": "configurations", "id": "camera-no-media" }
+        },
+        "status": {
+          "data": { "type": "status", "id": "camera-no-media" }
+        }
+      }
+    },
+    {
+      "type": "device",
+      "id": "camera-pre-consent",
+      "attributes": {
+        "name": "Pre-consent Window Camera",
+        "online": true
+      },
+      "relationships": {
+        "capabilities": {
+          "data": { "type": "capabilities", "id": "camera-pre-consent" }
+        },
+        "configurations": {
+          "data": { "type": "configurations", "id": "camera-pre-consent" }
+        },
+        "status": {
+          "data": { "type": "status", "id": "camera-pre-consent" }
+        }
+      }
+    },
+    {
+      "type": "device",
       "id": "sensor-side-gate",
       "attributes": {
         "name": "Side Gate",
@@ -79,6 +117,24 @@
     },
     {
       "type": "capabilities",
+      "id": "camera-no-media",
+      "attributes": {
+        "video_streaming": {},
+        "motion_detection": {},
+        "snapshot": {}
+      }
+    },
+    {
+      "type": "capabilities",
+      "id": "camera-pre-consent",
+      "attributes": {
+        "video_streaming": {},
+        "motion_detection": {},
+        "snapshot": {}
+      }
+    },
+    {
+      "type": "capabilities",
       "id": "sensor-side-gate",
       "attributes": {
         "contact_sensor": {}
@@ -101,6 +157,20 @@
     },
     {
       "type": "configurations",
+      "id": "camera-no-media",
+      "attributes": {
+        "e2e_encryption": { "enabled": false }
+      }
+    },
+    {
+      "type": "configurations",
+      "id": "camera-pre-consent",
+      "attributes": {
+        "e2e_encryption": { "enabled": false }
+      }
+    },
+    {
+      "type": "configurations",
       "id": "sensor-side-gate",
       "attributes": {}
     },
@@ -117,6 +187,22 @@
       "id": "camera-encrypted",
       "attributes": {
         "battery_percentage": 54,
+        "online": true
+      }
+    },
+    {
+      "type": "status",
+      "id": "camera-no-media",
+      "attributes": {
+        "battery_percentage": 100,
+        "online": true
+      }
+    },
+    {
+      "type": "status",
+      "id": "camera-pre-consent",
+      "attributes": {
+        "battery_percentage": 72,
         "online": true
       }
     },

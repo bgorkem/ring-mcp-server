@@ -50,5 +50,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
 export function isForbiddenRingHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  return host === RING_API_HOST || host === RING_OAUTH_HOST || host.endsWith(`.${RING_API_HOST}`);
+  return (
+    host === RING_API_HOST ||
+    host === RING_OAUTH_HOST ||
+    host.endsWith(`.${RING_API_HOST}`) ||
+    host.endsWith(`.${RING_OAUTH_HOST}`)
+  );
 }

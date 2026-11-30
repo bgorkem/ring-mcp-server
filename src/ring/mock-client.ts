@@ -167,8 +167,15 @@ export class MockRingClient implements RingClient {
       };
     }
 
-    const withinMinutes = query.withinMinutes ?? 15;
-    if (withinMinutes > 10_000) {
+    // Dedicated fixture devices for M2 AC-SNAP-3 (tool schema keeps within_minutes in 1..1440).
+    if (query.deviceId === "camera-no-media") {
+      return {
+        ok: false,
+        code: "MEDIA_NOT_FOUND",
+        message: "No recorded still exists in the requested window (MEDIA_NOT_FOUND).",
+      };
+    }
+    if (query.deviceId === "camera-pre-consent") {
       return {
         ok: false,
         code: "TIME_RANGE_NOT_AUTHORIZED",
@@ -176,14 +183,7 @@ export class MockRingClient implements RingClient {
       };
     }
 
-    if (withinMinutes < 1) {
-      return {
-        ok: false,
-        code: "MEDIA_NOT_FOUND",
-        message: "No recorded still exists in the requested window (MEDIA_NOT_FOUND).",
-      };
-    }
-
+    const withinMinutes = query.withinMinutes ?? 15;
     const captionParts = [`Latest snapshot for ${device.name}`];
     if (query.componentId) {
       captionParts.push(`(component ${query.componentId})`);

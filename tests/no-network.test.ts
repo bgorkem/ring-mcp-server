@@ -13,6 +13,15 @@ describe("AC-MOCK-2", () => {
     }
   });
 
+  it("treats Ring API and OAuth hosts plus their subdomains as forbidden", () => {
+    expect(isForbiddenRingHost("api.amazonvision.com")).toBe(true);
+    expect(isForbiddenRingHost("cdn.api.amazonvision.com")).toBe(true);
+    expect(isForbiddenRingHost("oauth.ring.com")).toBe(true);
+    expect(isForbiddenRingHost("auth.oauth.ring.com")).toBe(true);
+    expect(isForbiddenRingHost("example.com")).toBe(false);
+    expect(isForbiddenRingHost("ring.com")).toBe(false);
+  });
+
   it("fails if mock mode contacts a real Ring or OAuth host", async () => {
     const contacted: string[] = [];
     const originalFetch = globalThis.fetch.bind(globalThis);
